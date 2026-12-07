@@ -1,5 +1,13 @@
 # eddacraft-tui
 
+| Type   | Authority     | Owner | Status | Freshness                |
+| ------ | ------------- | ----- | ------ | ------------------------ |
+| README | Authoritative | TUI   | Live   | Last reviewed 2026-12-08 |
+
+| Upstream                                                             | Downstream                                                            |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `crates/eddacraft-tui/Cargo.toml`, `crates/eddacraft-tui/src/lib.rs` | `crates/anvil-tui/README.md`, `docs/policies/eddacraft-tui-mirror.md` |
+
 > **A curated, themed, animation-ready Ratatui component library.** Drop-in
 > compatible with `ratatui` 0.30. It gives you a polished widget set, the
 > `pretext` reflow-free streaming text engine, a JSON-driven UI renderer, smooth
