@@ -34,7 +34,7 @@ textwrap = { version = "0.16", features = ["smawk"] }
 # manual review. Depend on `-core` directly so the unused
 # `animate-macros` proc-macro never enters the graph.
 animate-core = { version = "=0.8.0" }
-ratatui-image = { version = "11", default-features = false, features = [
+ratatui-image = { version = "12", default-features = false, features = [
   "crossterm",
 ], optional = true }
 tui-big-text = { version = "0.8", optional = true }
