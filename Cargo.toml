@@ -49,7 +49,7 @@ lexopt = { version = "0.3", optional = true }
 # is 0.x with a small maintainer pool — bumps go through `cargo audit` and a
 # manual review, the `animate-core` precedent. MSRV note: rataflow's floor is
 # 1.88, equal to the core library floor, so `flow` does not raise MSRV.
-rataflow = { version = "=0.1.0", default-features = false, features = [
+rataflow = { version = "=0.2.0", default-features = false, features = [
   "sugiyama",
   "crossterm",
 ], optional = true }
