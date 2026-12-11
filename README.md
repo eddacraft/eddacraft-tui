@@ -2,7 +2,7 @@
 
 | Type   | Authority     | Owner | Status | Freshness                |
 | ------ | ------------- | ----- | ------ | ------------------------ |
-| README | Authoritative | TUI   | Live   | Last reviewed 2026-12-08 |
+| README | Authoritative | TUI   | Live   | Last reviewed 2026-12-11 |
 
 | Upstream                                                             | Downstream                                                            |
 | -------------------------------------------------------------------- | --------------------------------------------------------------------- |
