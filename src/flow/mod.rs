@@ -7,7 +7,7 @@
 //! graph diff, session RAII, and elision portals.
 //!
 //! Consumers should depend on this module rather than on `rataflow`
-//! directly; the dependency is pinned exact (`=0.1.0`) and the full
+//! directly; the dependency is pinned exact (`=0.2.0`) and the full
 //! upstream API remains reachable through [`raw`] while the wrapper
 //! surface is still settling.
 //!

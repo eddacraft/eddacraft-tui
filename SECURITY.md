@@ -59,7 +59,7 @@ We treat dependencies in two trust tiers:
   `unicode-width`, `textwrap`, `image`, `ratatui-image`, `tui-big-text`. Tracked
   via `cargo audit` and updated on release.
 - **Lower-bus-factor crates** — currently `animate-core` (`=0.8.0`) and
-  `rataflow` (`=0.1.0`, behind the `flow` feature). Pinned to exact versions
+  `rataflow` (`=0.2.0`, behind the `flow` feature). Pinned to exact versions
   because both have a small public footprint. Bumps go through manual review
   and `cargo audit`. The animation API surface is shimmed via
   [`crate::animation`] so the underlying engine can be swapped without
