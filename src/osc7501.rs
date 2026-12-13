@@ -619,6 +619,11 @@ const fn is_forbidden_scalar(ch: char) -> bool {
             | '\u{2066}'..='\u{206F}'
             | '\u{FEFF}'
             | '\u{FFF9}'..='\u{FFFB}'
+            | '\u{110BD}'
+            | '\u{110CD}'
+            | '\u{13430}'..='\u{1343F}'
+            | '\u{1BCA0}'..='\u{1BCA3}'
+            | '\u{1D173}'..='\u{1D17A}'
             | '\u{E0000}'..='\u{E007F}'
     )
 }
@@ -890,10 +895,10 @@ mod tests {
         .expect("clamped frame");
         assert!(clamped.as_str().contains(":progress=100:"));
 
-        // Sanitization strips C0, DEL, C1, U+2028/2029, BiDi overrides, zero-width & TAG scalars,
+        // Sanitization strips C0, DEL, C1, U+2028/2029, BMP & SMP Cf format controls,
         // and truncates on a multi-byte UTF-8 boundary <= 128 bytes.
         let hostile_msg = format!(
-            "ok\x00\x1b\x7f\u{0085}\u{2028}\u{2029}\u{202e}\u{2066}\u{200b}\u{feff}\u{e0041}-{}",
+            "ok\x00\x1b\x7f\u{0085}\u{2028}\u{2029}\u{202e}\u{2066}\u{200b}\u{feff}\u{110bd}\u{110cd}\u{13430}\u{1bca0}\u{1d173}\u{e0041}-{}",
             "語".repeat(60)
         );
         let sanitized_frame = encode_status(
@@ -901,7 +906,7 @@ mod tests {
             Osc7501State::Error,
             Some(&app),
             Some(&id),
-            Some("anvil\u{202e} ship\x07 report"),
+            Some("anvil\u{202e}\u{110bd}\u{13430} ship\x07\u{1bca0}\u{1d173} report"),
             Some(&hostile_msg),
         )
         .expect("sanitized error frame");
