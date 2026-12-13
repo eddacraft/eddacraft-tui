@@ -2,7 +2,7 @@
 
 | Type   | Authority     | Owner | Status | Freshness                |
 | ------ | ------------- | ----- | ------ | ------------------------ |
-| README | Authoritative | TUI   | Live   | Last reviewed 2026-12-11 |
+| README | Authoritative | TUI   | Live   | Last reviewed 2026-12-14 |
 
 | Upstream                                                             | Downstream                                                            |
 | -------------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -172,6 +172,8 @@ let spinner = Spinner::new(&theme).label("Loading...");
   and dynamic reflow
 - **`surface.rs`** — base `Surface` trait for TUI screens
 - **`shell.rs`** — shared shell chrome renderer
+- **`osc7501.rs`** — pure safe-Rust OSC 7501 (`Program Status`) capability
+  scanner, token validator, and frame encoder
 
 ## Default theme (EddaCraftTheme)
 

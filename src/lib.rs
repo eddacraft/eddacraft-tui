@@ -32,6 +32,7 @@
 //! | [`shell`] | Branded header/footer chrome renderer |
 //! | [`compat`] | Terminal detection and minimum-size validation |
 //! | [`mode`] | TTY / alt-screen / colour-depth probes returning typed enums (zero new deps) |
+//! | [`osc7501`] | Pure safe-Rust OSC 7501 (`Program Status`) encoder and capability-reply scanner (zero new deps) |
 //! | `json_render` (feature `json-render`) | Parser, catalogue validation, and the component registry/trait for the `@json-render/core` flat element spec format |
 //! | `flow` (feature `flow`) | Themed interactive flow graphs (rataflow): Sugiyama, containers, spotlight, view-preserve, role specs, graph diff, session RAII, elision |
 //! | `test_utils` (feature `test-utils`) | Snapshot testing helpers for style-aware buffer serialisation |
@@ -72,6 +73,7 @@ pub mod keyboard;
 #[cfg_attr(docsrs, doc(cfg(feature = "lifecycle")))]
 pub mod lifecycle;
 pub mod mode;
+pub mod osc7501;
 pub mod pretext;
 #[cfg(feature = "runner")]
 #[cfg_attr(docsrs, doc(cfg(feature = "runner")))]
