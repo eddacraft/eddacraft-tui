@@ -117,12 +117,18 @@ fn leave_session() -> io::Result<()> {
 }
 
 fn leave_alternate_screen_once() -> io::Result<()> {
-    leave_alternate_screen(&ON_ALTERNATE_SCREEN, &mut io::stdout().lock())
+    let mut stdout = io::stdout().lock();
+    leave_alternate_screen(&ON_ALTERNATE_SCREEN, || {
+        execute!(stdout, LeaveAlternateScreen)
+    })
 }
 
-fn leave_alternate_screen(on_alternate: &AtomicBool, out: &mut impl io::Write) -> io::Result<()> {
+fn leave_alternate_screen(
+    on_alternate: &AtomicBool,
+    leave: impl FnOnce() -> io::Result<()>,
+) -> io::Result<()> {
     if on_alternate.load(Ordering::SeqCst) {
-        execute!(out, LeaveAlternateScreen)?;
+        leave()?;
         on_alternate.store(false, Ordering::SeqCst);
     }
     Ok(())
@@ -144,23 +150,32 @@ mod tests {
     #[test]
     fn panic_restore_then_drop_leaves_once() -> io::Result<()> {
         let on_alternate = AtomicBool::new(true);
-        let mut output = Vec::new();
-        leave_alternate_screen(&on_alternate, &mut output)?;
-        output.extend_from_slice(b"panic message");
-        leave_alternate_screen(&on_alternate, &mut output)?;
-        assert_eq!(output, b"\x1b[?1049lpanic message");
+        let mut leaves = 0;
+        let mut leave = || {
+            leaves += 1;
+            Ok(())
+        };
+        leave_alternate_screen(&on_alternate, &mut leave)?;
+        assert!(!on_alternate.load(Ordering::SeqCst));
+        leave_alternate_screen(&on_alternate, leave)?;
+        assert_eq!(leaves, 1);
         Ok(())
     }
 
     #[test]
     fn failed_leave_is_retried_on_next_restore() -> io::Result<()> {
         let on_alternate = AtomicBool::new(true);
-        let mut full = &mut [][..];
-        assert!(leave_alternate_screen(&on_alternate, &mut full).is_err());
+        let failed =
+            leave_alternate_screen(&on_alternate, || Err(io::Error::other("leave failed")));
+        assert!(failed.is_err());
 
-        let mut output = Vec::new();
-        leave_alternate_screen(&on_alternate, &mut output)?;
-        assert_eq!(output, b"\x1b[?1049l");
+        let mut retried = false;
+        leave_alternate_screen(&on_alternate, || {
+            retried = true;
+            Ok(())
+        })?;
+        assert!(retried);
+        assert!(!on_alternate.load(Ordering::SeqCst));
         Ok(())
     }
 }
