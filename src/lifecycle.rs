@@ -1,5 +1,6 @@
 use std::io;
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crossterm::execute;
 use crossterm::terminal::{self, EnterAlternateScreen, LeaveAlternateScreen};
@@ -11,16 +12,21 @@ use crate::shared_mode::SharedMode;
 /// last one restores them (GH #6557).
 static TERMINAL: SharedMode = SharedMode::new();
 
+/// A second leave on xterm or VTE moves the cursor back above the panic
+/// message (GH #8376). Serialise the flag and screen writes under stdout's
+/// re-entrant lock so the panic hook and guard teardown cannot both leave.
+static ON_ALTERNATE_SCREEN: AtomicBool = AtomicBool::new(false);
+
 /// Best-effort terminal restoration for raw-mode / alternate-screen sessions.
 ///
-/// Safe to call when those modes are not active; crossterm treats both restore
-/// calls as no-ops on a normal terminal.
+/// Repeated restores skip the alternate screen once it has been left
+/// successfully, but still try to disable raw mode.
 ///
 /// Restoring here does not end any live [`TerminalGuard`]; the next
 /// [`TerminalGuard::enter`] enters raw mode and the alternate screen again,
 /// even while an outer guard survives (for example across a caught panic).
 pub fn restore_terminal() {
-    let _ = execute!(io::stdout(), LeaveAlternateScreen);
+    let _ = leave_alternate_screen_once();
     let _ = terminal::disable_raw_mode();
     // After the restore, so an acquire that raced it still sees the mark.
     TERMINAL.mark_forced_off();
@@ -95,7 +101,10 @@ impl TerminalGuard {
 
 fn enter_session() -> io::Result<()> {
     terminal::enable_raw_mode()?;
-    if let Err(error) = execute!(io::stdout(), EnterAlternateScreen) {
+    let mut stdout = io::stdout().lock();
+    // Even a failed write may have reached the terminal.
+    ON_ALTERNATE_SCREEN.store(true, Ordering::SeqCst);
+    if let Err(error) = execute!(stdout, EnterAlternateScreen) {
         let _ = terminal::disable_raw_mode();
         return Err(error);
     }
@@ -103,8 +112,20 @@ fn enter_session() -> io::Result<()> {
 }
 
 fn leave_session() -> io::Result<()> {
-    execute!(io::stdout(), LeaveAlternateScreen)?;
+    leave_alternate_screen_once()?;
     terminal::disable_raw_mode()
+}
+
+fn leave_alternate_screen_once() -> io::Result<()> {
+    leave_alternate_screen(&ON_ALTERNATE_SCREEN, &mut io::stdout().lock())
+}
+
+fn leave_alternate_screen(on_alternate: &AtomicBool, out: &mut impl io::Write) -> io::Result<()> {
+    if on_alternate.load(Ordering::SeqCst) {
+        execute!(out, LeaveAlternateScreen)?;
+        on_alternate.store(false, Ordering::SeqCst);
+    }
+    Ok(())
 }
 
 impl Drop for TerminalGuard {
@@ -113,5 +134,33 @@ impl Drop for TerminalGuard {
             TERMINAL.release_best_effort(restore_terminal);
             self.active = false;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn panic_restore_then_drop_leaves_once() -> io::Result<()> {
+        let on_alternate = AtomicBool::new(true);
+        let mut output = Vec::new();
+        leave_alternate_screen(&on_alternate, &mut output)?;
+        output.extend_from_slice(b"panic message");
+        leave_alternate_screen(&on_alternate, &mut output)?;
+        assert_eq!(output, b"\x1b[?1049lpanic message");
+        Ok(())
+    }
+
+    #[test]
+    fn failed_leave_is_retried_on_next_restore() -> io::Result<()> {
+        let on_alternate = AtomicBool::new(true);
+        let mut full = &mut [][..];
+        assert!(leave_alternate_screen(&on_alternate, &mut full).is_err());
+
+        let mut output = Vec::new();
+        leave_alternate_screen(&on_alternate, &mut output)?;
+        assert_eq!(output, b"\x1b[?1049l");
+        Ok(())
     }
 }

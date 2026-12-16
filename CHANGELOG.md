@@ -48,6 +48,10 @@ minor version bump indicates a breaking change.
 
 ### Fixed
 
+- **`TerminalGuard` leaves the alternate screen only once after a panic.**
+  On xterm and VTE, a second leave moved the cursor above the panic message
+  so subsequent output could overwrite it. A failed leave is still retried
+  on the next restore (GH #8376).
 - **A `Spinner` cycles through the frames it draws.** Rendering now pins
   `SpinnerState` to the widget's preset and wraps `frame` into its range, so
   `tick()` advances against the frames on screen. A default state rendered by
